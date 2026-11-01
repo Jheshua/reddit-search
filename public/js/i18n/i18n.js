@@ -7,11 +7,6 @@ import de from './languages/de.js';
 
 export const LANGUAGES = { en, es, pt, de };
 
-// Values available to every translation, e.g. {arctic} in the footer
-const SHARED_PARAMS = {
-  arctic: '<a href="https://arctic-shift.photon-reddit.com/" target="_blank" rel="noopener">Arctic Shift</a>',
-};
-
 let current = 'en';
 try {
   const saved = localStorage.getItem('lang');
@@ -30,8 +25,7 @@ export function setLanguage(code, { persist = true } = {}) {
 
 export function t(key, params = {}) {
   const text = LANGUAGES[current][key] ?? LANGUAGES.en[key] ?? key;
-  const values = { ...SHARED_PARAMS, ...params };
-  return text.replace(/\{(\w+)\}/g, (_, k) => values[k] ?? '');
+  return text.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? '');
 }
 
 // Fills every element marked with data-i18n, data-i18n-html or data-i18n-placeholder

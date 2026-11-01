@@ -35,7 +35,6 @@ header h1 span { color: var(--accent); text-shadow: 0 0 18px rgba(255, 106, 43, 
 header p { color: var(--muted); margin: 6px 0 0; }
 
 footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 48px; }
-footer a { color: inherit; }
 
 @media (max-width: 600px) {
   .wrap { padding-top: 64px; }

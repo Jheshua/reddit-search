@@ -19,5 +19,5 @@ export default {
   noResults: 'Keine Ergebnisse gefunden.', loadMore: 'Mehr laden',
   openOnReddit: 'Auf Reddit öffnen ↗', seeMore: 'Mehr anzeigen', seeLess: 'Weniger anzeigen',
   deletedUser: '[gelöscht]', deletedComment: '[gelöschter Kommentar]', inPost: 'in',
-  footer: 'Daten von {arctic}. Nicht mit Reddit verbunden. Punktzahlen der letzten ~36 h sind evtl. nicht aktuell.',
+  footer: 'Daten von Arctic Shift. Nicht mit Reddit verbunden.',
 };
