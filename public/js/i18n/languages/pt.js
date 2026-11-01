@@ -2,7 +2,7 @@ export default {
   name: 'Português',
   pageTitle: 'Nebula · Busca de posts e comentários do Reddit',
   heading: '<span>Nebula</span>',
-  subtitle: 'Busque posts e comentários do Reddit, até os antigos.',
+  subtitle: 'Busque posts e comentários do Reddit.',
   tabPosts: 'Posts', tabComments: 'Comentários',
   subreddit: 'subreddit', author: 'autor',
   keywordsPosts: 'Palavras-chave (opcional)', keywordsComments: 'Palavras-chave no comentário (opcional)',
