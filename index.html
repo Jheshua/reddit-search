@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reddit Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0e10;
+    --surface: rgba(24, 24, 27, .62);
+    --border: #2a2a30;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --accent: #ff6a2b;
+    --accent-soft: #2a1a12;
+    --danger: #f97066;
+    --danger-soft: #2a1414;
+    --radius: 14px;
+    --shadow: none;
+    --field: rgba(10, 10, 14, .6);
+  }
+
+  /* Animated space background */
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
+  .nebula {
+    position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 45% at 15% 10%, rgba(244, 114, 182, .16), transparent 70%),
+      radial-gradient(ellipse 55% 45% at 90% 85%, rgba(34, 211, 238, .13), transparent 70%),
+      radial-gradient(ellipse 40% 30% at 70% 20%, rgba(167, 139, 250, .10), transparent 70%);
+  }
+  .scanlines {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.018) 0 1px, transparent 1px 3px);
+  }
+  /* Frosted glass so the background shows through without hurting readability */
+  .lang-btn, .lang-menu, .tabs, form.panel, .card, .load-more {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 16px 64px; position: relative; }
+
+  .lang { position: absolute; top: 16px; right: 16px; }
+  .lang-btn {
+    display: flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 500;
+    color: var(--muted); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 6px 12px; cursor: pointer;
+  }
+  .lang-btn:hover { color: var(--text); }
+  .lang-btn svg { width: 15px; height: 15px; }
+  .lang-menu {
+    display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 160px; z-index: 10;
+    background: rgba(24, 24, 27, .92); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4); padding: 4px; margin: 0; list-style: none;
+  }
+  .lang-menu.open { display: block; }
+  .lang-menu button {
+    display: flex; justify-content: space-between; width: 100%; font: inherit; font-size: 14px;
+    color: var(--text); background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer;
+  }
+  .lang-menu button:hover { background: var(--bg); }
+  .lang-menu button.current { color: var(--accent); font-weight: 600; }
+  .lang-menu small { color: var(--muted); font-weight: 400; }
+
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+  header h1 span { color: var(--accent); text-shadow: 0 0 18px rgba(255, 106, 43, .55); }
+  header p { color: var(--muted); margin: 6px 0 0; }
+
+  .tabs {
+    display: flex; gap: 4px; padding: 4px; margin: 0 auto 16px; width: fit-content;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+  }
+  .tabs button {
+    border: 0; background: none; color: var(--muted); font: inherit; font-weight: 500;
+    padding: 7px 18px; border-radius: 999px; cursor: pointer;
+  }
+  .tabs button.active { background: var(--text); color: var(--bg); }
+
+  form.panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { position: relative; }
+  .field .prefix {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none;
+  }
+  .field .prefix + input { padding-left: 30px; }
+  input, select {
+    width: 100%; font: inherit; color: var(--text); background: var(--field);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search-row { display: flex; gap: 10px; margin-top: 10px; }
+  .search-row .field { flex: 1; }
+  button.primary {
+    border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600;
+    padding: 0 22px; border-radius: 10px; cursor: pointer;
+  }
+  button.primary:disabled { opacity: .6; cursor: default; }
+  .more-toggle {
+    background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px;
+    padding: 10px 0 0; cursor: pointer;
+  }
+  .more-toggle:hover { color: var(--text); }
+  .more { display: none; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+  .more.open { display: grid; }
+  .more label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+
+  .notice {
+    margin-top: 16px; padding: 12px 14px; border-radius: 10px; font-size: 14px;
+    background: var(--danger-soft); color: var(--danger);
+  }
+  .hint { color: var(--muted); font-size: 13px; margin: 18px 2px 10px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .meta a { color: var(--text); font-weight: 600; text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .title { display: block; font-size: 16px; font-weight: 600; color: var(--text); text-decoration: none; margin: 6px 0 4px; }
+  .title:hover { color: var(--accent); }
+  .context { font-size: 13px; color: var(--muted); margin: 6px 0 2px; }
+  .context a { color: inherit; }
+  .body {
+    color: var(--text); opacity: .85; margin: 4px 0 0; white-space: pre-wrap; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .body.expanded { display: block; }
+  mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 2px; }
+  .foot { display: flex; gap: 16px; margin-top: 10px; font-size: 13px; color: var(--muted); align-items: center; }
+  .foot svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+  .foot .open { margin-left: auto; color: var(--muted); text-decoration: none; }
+  .foot .open:hover { color: var(--accent); }
+  .foot button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+  .foot button:hover { color: var(--text); }
+
+  .skeleton { height: 108px; border-radius: var(--radius); margin-bottom: 10px;
+    background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%);
+    background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  .load-more {
+    display: block; margin: 16px auto 0; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 999px; font: inherit; font-weight: 500;
+    padding: 9px 22px; cursor: pointer;
+  }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 48px; }
+  footer a { color: inherit; }
+
+  @media (max-width: 600px) {
+    .wrap { padding-top: 64px; }
+    .row, .more { grid-template-columns: 1fr; }
+    .search-row { flex-direction: column; }
+    button.primary { padding: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="nebula"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="scanlines"></div>
+<div class="wrap">
+  <div class="lang">
+    <button type="button" class="lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+      <span id="langCode">EN</span>
+    </button>
+    <ul class="lang-menu" id="langMenu"></ul>
+  </div>
+
+  <header>
+    <h1 data-i18n-html="heading"></h1>
+    <p data-i18n="subtitle"></p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button type="button" data-type="posts" class="active" data-i18n="tabPosts"></button>
+    <button type="button" data-type="comments" data-i18n="tabComments"></button>
+  </div>
+
+  <form class="panel" id="form" autocomplete="off">
+    <div class="row">
+      <div class="field"><span class="prefix">r/</span><input id="subreddit" data-i18n-placeholder="subreddit"></div>
+      <div class="field"><span class="prefix">u/</span><input id="author" data-i18n-placeholder="author"></div>
+    </div>
+    <div class="search-row">
+      <div class="field"><input id="keywords"></div>
+      <button class="primary" id="submit" data-i18n="search"></button>
+    </div>
+    <button type="button" class="more-toggle" id="moreToggle"></button>
+    <div class="more" id="more">
+      <div><label for="after" data-i18n="from"></label><input type="date" id="after"></div>
+      <div><label for="before" data-i18n="to"></label><input type="date" id="before"></div>
+      <div><label for="sort" data-i18n="order"></label>
+        <select id="sort"><option value="desc" data-i18n="newest"></option><option value="asc" data-i18n="oldest"></option></select>
+      </div>
+      <div id="inField"><label for="in" data-i18n="searchIn"></label>
+        <select id="in"><option value="title" data-i18n="titleOnly"></option><option value="query" data-i18n="titleAndText"></option></select>
+      </div>
+    </div>
+  </form>
+
+  <div id="notice"></div>
+  <div id="results"></div>
+
+  <footer data-i18n-html="footer"></footer>
+</div>
+
+<script>
+const API = 'https://arctic-shift.photon-reddit.com/api';
+const PAGE_SIZE = 25;
+const $ = id => document.getElementById(id);
+const ARCTIC = '<a href="https://arctic-shift.photon-reddit.com/" target="_blank" rel="noopener">Arctic Shift</a>';
+
+// --- Translations ---
+
+const LANGS = {
+  en: {
+    name: 'English',
+    pageTitle: 'Reddit Search',
+    heading: 'Search <span>Reddit</span>',
+    subtitle: 'Find posts and comments, even old ones.',
+    tabPosts: 'Posts', tabComments: 'Comments',
+    subreddit: 'subreddit', author: 'author',
+    keywordsPosts: 'Keywords (optional)', keywordsComments: 'Keywords in the comment (optional)',
+    search: 'Search', moreFilters: '+ More filters', lessFilters: '− Fewer filters',
+    from: 'From', to: 'To', order: 'Order', newest: 'Newest first', oldest: 'Oldest first',
+    searchIn: 'Search keywords in', titleOnly: 'Title only (faster)', titleAndText: 'Title and text',
+    needSubOrAuthor: 'Enter at least a subreddit or an author to search.',
+    rateLimit: 'Too many searches in a row. Wait {s} seconds and try again.',
+    rateLimitShort: 'Too many searches in a row. Wait a moment and try again.',
+    serverError: 'The server did not respond correctly. Please try again.',
+    timeout: 'The data server is busy or the search is too broad. Wait a few seconds, try "Title only", or add an author or dates.',
+    needFilterForKeywords: 'To search by keywords, also enter a subreddit or an author.',
+    countPosts: '{n} posts', countComments: '{n} comments',
+    noResults: 'No results found.', loadMore: 'Load more',
+    openOnReddit: 'Open on Reddit ↗', seeMore: 'See more', seeLess: 'See less',
+    deletedUser: '[deleted]', deletedComment: '[deleted comment]', inPost: 'in',
+    footer: `Data from ${ARCTIC}. Scores from the last ~36 h may not be up to date.`,
+  },
+  es: {
+    name: 'Español',
+    pageTitle: 'Buscador de Reddit',
+    heading: 'Buscador de <span>Reddit</span>',
+    subtitle: 'Encuentra posts y comentarios, incluso los antiguos.',
+    tabPosts: 'Posts', tabComments: 'Comentarios',
+    subreddit: 'subreddit', author: 'autor',
+    keywordsPosts: 'Palabras clave (opcional)', keywordsComments: 'Palabras clave en el comentario (opcional)',
+    search: 'Buscar', moreFilters: '+ Más filtros', lessFilters: '− Menos filtros',
+    from: 'Desde', to: 'Hasta', order: 'Orden', newest: 'Más recientes', oldest: 'Más antiguos',
+    searchIn: 'Buscar palabras en', titleOnly: 'Solo título (más rápido)', titleAndText: 'Título y texto',
+    needSubOrAuthor: 'Indica al menos un subreddit o un autor para buscar.',
+    rateLimit: 'Demasiadas búsquedas seguidas. Espera {s} segundos y vuelve a intentarlo.',
+    rateLimitShort: 'Demasiadas búsquedas seguidas. Espera un momento y vuelve a intentarlo.',
+    serverError: 'El servidor no respondió correctamente. Inténtalo de nuevo.',
+    timeout: 'El servidor de datos está saturado o la búsqueda es muy amplia. Espera unos segundos, prueba "Solo título" o añade un autor o fechas.',
+    needFilterForKeywords: 'Para buscar por palabras clave indica también un subreddit o un autor.',
+    countPosts: '{n} posts', countComments: '{n} comentarios',
+    noResults: 'No se encontraron resultados.', loadMore: 'Cargar más',
+    openOnReddit: 'Abrir en Reddit ↗', seeMore: 'Ver más', seeLess: 'Ver menos',
+    deletedUser: '[eliminado]', deletedComment: '[comentario eliminado]', inPost: 'en',
+    footer: `Datos de ${ARCTIC}. Los puntajes de las últimas ~36 h pueden no estar actualizados.`,
+  },
+  pt: {
+    name: 'Português',
+    pageTitle: 'Buscador do Reddit',
+    heading: 'Buscador do <span>Reddit</span>',
+    subtitle: 'Encontre posts e comentários, até os antigos.',
+    tabPosts: 'Posts', tabComments: 'Comentários',
+    subreddit: 'subreddit', author: 'autor',
+    keywordsPosts: 'Palavras-chave (opcional)', keywordsComments: 'Palavras-chave no comentário (opcional)',
+    search: 'Buscar', moreFilters: '+ Mais filtros', lessFilters: '− Menos filtros',
+    from: 'De', to: 'Até', order: 'Ordem', newest: 'Mais recentes', oldest: 'Mais antigos',
+    searchIn: 'Buscar palavras em', titleOnly: 'Só título (mais rápido)', titleAndText: 'Título e texto',
+    needSubOrAuthor: 'Informe pelo menos um subreddit ou um autor para buscar.',
+    rateLimit: 'Muitas buscas seguidas. Aguarde {s} segundos e tente novamente.',
+    rateLimitShort: 'Muitas buscas seguidas. Aguarde um momento e tente novamente.',
+    serverError: 'O servidor não respondeu corretamente. Tente novamente.',
+    timeout: 'O servidor de dados está sobrecarregado ou a busca é muito ampla. Aguarde alguns segundos, tente "Só título" ou adicione um autor ou datas.',
+    needFilterForKeywords: 'Para buscar por palavras-chave, informe também um subreddit ou um autor.',
+    countPosts: '{n} posts', countComments: '{n} comentários',
+    noResults: 'Nenhum resultado encontrado.', loadMore: 'Carregar mais',
+    openOnReddit: 'Abrir no Reddit ↗', seeMore: 'Ver mais', seeLess: 'Ver menos',
+    deletedUser: '[excluído]', deletedComment: '[comentário excluído]', inPost: 'em',
+    footer: `Dados do ${ARCTIC}. As pontuações das últimas ~36 h podem não estar atualizadas.`,
+  },
+  de: {
+    name: 'Deutsch',
+    pageTitle: 'Reddit-Suche',
+    heading: '<span>Reddit</span>-Suche',
+    subtitle: 'Finde Beiträge und Kommentare, auch ältere.',
+    tabPosts: 'Beiträge', tabComments: 'Kommentare',
+    subreddit: 'Subreddit', author: 'Autor',
+    keywordsPosts: 'Suchbegriffe (optional)', keywordsComments: 'Suchbegriffe im Kommentar (optional)',
+    search: 'Suchen', moreFilters: '+ Mehr Filter', lessFilters: '− Weniger Filter',
+    from: 'Von', to: 'Bis', order: 'Sortierung', newest: 'Neueste zuerst', oldest: 'Älteste zuerst',
+    searchIn: 'Suchbegriffe suchen in', titleOnly: 'Nur Titel (schneller)', titleAndText: 'Titel und Text',
+    needSubOrAuthor: 'Gib mindestens einen Subreddit oder einen Autor ein.',
+    rateLimit: 'Zu viele Suchen hintereinander. Warte {s} Sekunden und versuche es erneut.',
+    rateLimitShort: 'Zu viele Suchen hintereinander. Warte kurz und versuche es erneut.',
+    serverError: 'Der Server hat nicht korrekt geantwortet. Bitte versuche es erneut.',
+    timeout: 'Der Datenserver ist ausgelastet oder die Suche ist zu breit. Warte ein paar Sekunden, versuche „Nur Titel“ oder füge einen Autor oder ein Datum hinzu.',
+    needFilterForKeywords: 'Für die Suche nach Begriffen gib auch einen Subreddit oder einen Autor ein.',
+    countPosts: '{n} Beiträge', countComments: '{n} Kommentare',
+    noResults: 'Keine Ergebnisse gefunden.', loadMore: 'Mehr laden',
+    openOnReddit: 'Auf Reddit öffnen ↗', seeMore: 'Mehr anzeigen', seeLess: 'Weniger anzeigen',
+    deletedUser: '[gelöscht]', deletedComment: '[gelöschter Kommentar]', inPost: 'in',
+    footer: `Daten von ${ARCTIC}. Punktzahlen der letzten ~36 h sind evtl. nicht aktuell.`,
+  },
+};
+
+let lang = 'en';
+try { if (LANGS[localStorage.getItem('lang')]) lang = localStorage.getItem('lang'); } catch {}
+
+function t(key, params = {}) {
+  const s = LANGS[lang][key] ?? LANGS.en[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? '');
+}
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.title = t('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.placeholder = t(el.dataset.i18nPlaceholder));
+  $('keywords').placeholder = t(state.type === 'posts' ? 'keywordsPosts' : 'keywordsComments');
+  $('moreToggle').textContent = t($('more').classList.contains('open') ? 'lessFilters' : 'moreFilters');
+  $('langCode').textContent = lang.toUpperCase();
+  $('langMenu').innerHTML = Object.entries(LANGS).map(([code, l]) =>
+    `<li><button type="button" data-lang="${code}" class="${code === lang ? 'current' : ''}">${l.name}<small>${code.toUpperCase()}</small></button></li>`
+  ).join('');
+  renderNotice();
+  render();
+}
+
+function setLanguage(code) {
+  lang = code;
+  try { localStorage.setItem('lang', code); } catch {}
+  applyLanguage();
+}
+
+const ICONS = {
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+};
+
+let state = { type: 'posts', query: null, cursor: null, items: [], done: false, loading: false, notice: null };
+
+// --- Helpers ---
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function highlight(text, keywords) {
+  const safe = escapeHtml(text);
+  if (!keywords) return safe;
+  const words = keywords.split(/\s+/).filter(w => w.length > 1).map(w => escapeHtml(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!words.length) return safe;
+  return safe.replace(new RegExp(`(${words.join('|')})`, 'gi'), '<mark>$1</mark>');
+}
+
+function timeAgo(utc) {
+  const s = utc - Date.now() / 1000;
+  const units = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+  for (const [unit, secs] of units) {
+    if (Math.abs(s) >= secs || unit === 'second') return rtf.format(Math.round(s / secs), unit);
+  }
+}
+
+function fullDate(utc) {
+  return new Date(utc * 1000).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+const clean = (v, prefix) => v.trim().replace(new RegExp(`^/?${prefix}/`, 'i'), '');
+
+// Errors carry a translation key so the message can be re-translated later
+class AppError extends Error {
+  constructor(key, params) { super(key); this.key = key; this.params = params; }
+}
+
+// --- Reading the form / URL ---
+
+function readForm() {
+  return {
+    subreddit: clean($('subreddit').value, 'r'),
+    author: clean($('author').value, 'u'),
+    keywords: $('keywords').value.trim(),
+    after: $('after').value,
+    before: $('before').value,
+    sort: $('sort').value,
+    in: $('in').value,
+  };
+}
+
+function fillForm(q) {
+  $('subreddit').value = q.subreddit || '';
+  $('author').value = q.author || '';
+  $('keywords').value = q.keywords || '';
+  $('after').value = q.after || '';
+  $('before').value = q.before || '';
+  $('sort').value = q.sort || 'desc';
+  $('in').value = q.in === 'query' ? 'query' : 'title';
+  if (q.after || q.before || q.sort === 'asc' || q.in === 'query') toggleMore(true);
+}
+
+function syncUrl() {
+  const p = new URLSearchParams({ type: state.type });
+  const defaults = { sort: 'desc', in: 'title' };
+  for (const [k, v] of Object.entries(state.query)) if (v && defaults[k] !== v) p.set(k, v);
+  history.replaceState(null, '', '?' + p);
+}
+
+// --- API ---
+
+function buildUrl(q, cursor) {
+  const p = new URLSearchParams({ limit: PAGE_SIZE, sort: q.sort });
+  if (q.subreddit) p.set('subreddit', q.subreddit);
+  if (q.author) p.set('author', q.author);
+  if (q.keywords) p.set(state.type === 'posts' ? q.in : 'body', q.keywords);
+  if (q.after) p.set('after', q.after);
+  if (q.before) p.set('before', q.before);
+  // Pagination: continue from the last item's timestamp
+  if (cursor) p.set(q.sort === 'asc' ? 'after' : 'before', cursor);
+  return `${API}/${state.type}/search?${p}`;
+}
+
+async function fetchPage(q, cursor, retries = 2) {
+  const res = await fetch(buildUrl(q, cursor));
+  if (res.status === 429) {
+    const wait = res.headers.get('x-ratelimit-reset');
+    throw wait ? new AppError('rateLimit', { s: wait }) : new AppError('rateLimitShort');
+  }
+  const json = await res.json().catch(() => ({}));
+  // The API often times out on the first try and succeeds on a retry
+  if (json.error && /timeout/i.test(json.error) && retries > 0) {
+    await new Promise(r => setTimeout(r, 3000));
+    return fetchPage(q, cursor, retries - 1);
+  }
+  if (json.error) throw toAppError(json.error);
+  if (!res.ok) throw new AppError('serverError');
+  return json.data || [];
+}
+
+function toAppError(msg) {
+  if (/timeout|timed out/i.test(msg)) return new AppError('timeout');
+  if (/requires one of/i.test(msg)) return new AppError('needFilterForKeywords');
+  return Object.assign(new Error(msg), { raw: msg });
+}
+
+// --- Rendering ---
+
+function permalink(item) {
+  if (item.permalink) return 'https://www.reddit.com' + item.permalink;
+  const post = (item.link_id || '').replace('t3_', '');
+  return `https://www.reddit.com/r/${item.subreddit}/comments/${post || item.id}/_/${post ? item.id : ''}`;
+}
+
+function metaHtml(item) {
+  const author = item.author && item.author !== '[deleted]'
+    ? `<a href="https://www.reddit.com/user/${escapeHtml(item.author)}" target="_blank" rel="noopener">u/${escapeHtml(item.author)}</a>`
+    : `<span>${t('deletedUser')}</span>`;
+  return `<div class="meta">
+    <a href="https://www.reddit.com/r/${escapeHtml(item.subreddit)}" target="_blank" rel="noopener">r/${escapeHtml(item.subreddit)}</a>
+    <span>·</span>${author}<span>·</span>
+    <span title="${fullDate(item.created_utc)}">${timeAgo(item.created_utc)}</span>
+    ${item.over_18 ? '<span class="tag">NSFW</span>' : ''}
+    ${item.link_flair_text ? `<span class="tag">${escapeHtml(item.link_flair_text)}</span>` : ''}
+  </div>`;
+}
+
+function bodyHtml(text, kw) {
+  if (!text || text === '[removed]' || text === '[deleted]') return '';
+  const long = text.length > 320 || text.split('\n').length > 4;
+  return `<p class="body">${highlight(text, kw)}</p>${long ? `<div class="foot"><button type="button" data-expand>${t('seeMore')}</button></div>` : ''}`;
+}
+
+function postCard(p, kw) {
+  const link = permalink(p);
+  const external = p.url && !p.url.includes('reddit.com') && !p.url.startsWith('/r/')
+    ? `<div class="context">🔗 <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">${escapeHtml(p.domain || p.url)}</a></div>` : '';
+  return `<article class="card">
+    ${metaHtml(p)}
+    <a class="title" href="${link}" target="_blank" rel="noopener">${highlight(p.title, kw)}</a>
+    ${external}
+    ${bodyHtml(p.selftext, kw)}
+    <div class="foot">
+      <span>${ICONS.up}${p.score ?? 0}</span>
+      <span>${ICONS.comment}${p.num_comments ?? 0}</span>
+      <a class="open" href="${link}" target="_blank" rel="noopener">${t('openOnReddit')}</a>
+    </div>
+  </article>`;
+}
+
+function commentCard(c, kw) {
+  const link = permalink(c);
+  const context = c.link_title
+    ? `<div class="context">${t('inPost')} <a href="${escapeHtml(c.link_permalink || link)}" target="_blank" rel="noopener">${escapeHtml(c.link_title)}</a></div>` : '';
+  return `<article class="card">
+    ${metaHtml(c)}
+    ${context}
+    ${bodyHtml(c.body, kw) || `<p class="body" style="color:var(--muted)">${t('deletedComment')}</p>`}
+    <div class="foot">
+      <span>${ICONS.up}${c.score ?? 0}</span>
+      <a class="open" href="${link}" target="_blank" rel="noopener">${t('openOnReddit')}</a>
+    </div>
+  </article>`;
+}
+
+function render() {
+  const { items, loading, done, query } = state;
+  const card = state.type === 'posts' ? postCard : commentCard;
+  let html = '';
+  if (items.length) {
+    const n = `${items.length}${done ? '' : '+'}`;
+    html += `<div class="hint">${t(state.type === 'posts' ? 'countPosts' : 'countComments', { n })}</div>`;
+    html += items.map(i => card(i, query.keywords)).join('');
+  }
+  if (loading) html += '<div class="skeleton"></div>'.repeat(items.length ? 2 : 4);
+  else if (query && !items.length) html += `<div class="empty">${t('noResults')}</div>`;
+  else if (!done && items.length) html += `<button class="load-more" id="loadMore" type="button">${t('loadMore')}</button>`;
+  $('results').innerHTML = html;
+}
+
+function showNotice(err) {
+  state.notice = err;
+  renderNotice();
+}
+
+function renderNotice() {
+  const err = state.notice;
+  const msg = !err ? '' : err.key ? t(err.key, err.params) : err.raw || t('serverError');
+  $('notice').innerHTML = msg ? `<div class="notice">${escapeHtml(msg)}</div>` : '';
+}
+
+// --- Actions ---
+
+async function search(more = false) {
+  if (state.loading) return;
+  if (!more) {
+    const q = readForm();
+    if (!q.subreddit && !q.author) {
+      showNotice(new AppError('needSubOrAuthor'));
+      return;
+    }
+    state = { ...state, query: q, cursor: null, items: [], done: false };
+    syncUrl();
+  }
+  showNotice(null);
+  state.loading = true;
+  $('submit').disabled = true;
+  render();
+  try {
+    const data = await fetchPage(state.query, state.cursor);
+    const seen = new Set(state.items.map(i => i.id));
+    state.items.push(...data.filter(i => !seen.has(i.id)));
+    state.done = data.length < PAGE_SIZE;
+    if (data.length) state.cursor = data[data.length - 1].created_utc;
+  } catch (err) {
+    showNotice(err);
+    if (!state.items.length) state.query = null;
+  } finally {
+    state.loading = false;
+    $('submit').disabled = false;
+    render();
+  }
+}
+
+function setType(type) {
+  state.type = type;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+  $('keywords').placeholder = t(type === 'posts' ? 'keywordsPosts' : 'keywordsComments');
+  $('inField').style.display = type === 'posts' ? '' : 'none';
+}
+
+function toggleMore(force) {
+  const open = $('more').classList.toggle('open', force);
+  $('moreToggle').textContent = t(open ? 'lessFilters' : 'moreFilters');
+}
+
+function toggleLangMenu(force) {
+  const open = $('langMenu').classList.toggle('open', force);
+  $('langBtn').setAttribute('aria-expanded', open);
+}
+
+$('form').addEventListener('submit', e => { e.preventDefault(); search(); });
+$('moreToggle').addEventListener('click', () => toggleMore());
+$('langBtn').addEventListener('click', e => { e.stopPropagation(); toggleLangMenu(); });
+$('langMenu').addEventListener('click', e => {
+  const btn = e.target.closest('[data-lang]');
+  if (btn) { setLanguage(btn.dataset.lang); toggleLangMenu(false); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('.lang')) toggleLangMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleLangMenu(false); });
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.type === state.type) return;
+  setType(b.dataset.type);
+  if (state.query) search();
+}));
+$('results').addEventListener('click', e => {
+  if (e.target.id === 'loadMore') search(true);
+  if (e.target.matches('[data-expand]')) {
+    const body = e.target.closest('.card').querySelector('.body');
+    const expanded = body.classList.toggle('expanded');
+    e.target.textContent = t(expanded ? 'seeLess' : 'seeMore');
+  }
+});
+
+// --- Animated starfield background ---
+
+(function starfield() {
+  const canvas = $('bg');
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NEON = ['#22d3ee', '#f472b6', '#a78bfa'];
+  let w, h, stars = [], shooting = null, last = 0;
+
+  function makeStar() {
+    const depth = Math.random(); // 0 = far away, 1 = close
+    return {
+      x: Math.random() * w,
+      y: Math.random() * h,
+      depth,
+      size: 0.4 + depth * 1.3,
+      speed: 3 + depth * 14,
+      color: Math.random() < 0.15 ? NEON[Math.floor(Math.random() * NEON.length)] : '#ffffff',
+      twinkle: 0.5 + Math.random() * 2,
+      phase: Math.random() * Math.PI * 2,
+    };
+  }
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth;
+    h = innerHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    stars = Array.from({ length: Math.round((w * h) / 3500) }, makeStar);
+  }
+
+  function drawStars(t, dt) {
+    for (const s of stars) {
+      s.x -= s.speed * dt * 0.8;
+      s.y += s.speed * dt * 0.25;
+      if (s.x < -4) s.x = w + 4;
+      if (s.y > h + 4) s.y = -4;
+      const alpha = (0.25 + 0.75 * s.depth) * (0.7 + 0.3 * Math.sin(t / 1000 * s.twinkle + s.phase));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+      if (s.color !== '#ffffff') {
+        ctx.globalAlpha = alpha * 0.18;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawShootingStar(dt) {
+    if (!shooting && Math.random() < dt * 0.06) {
+      shooting = { x: w * (0.3 + Math.random() * 0.7), y: Math.random() * h * 0.4, life: 1 };
+    }
+    if (!shooting) return;
+    shooting.x -= 700 * dt;
+    shooting.y += 260 * dt;
+    shooting.life -= dt * 0.9;
+    const tail = ctx.createLinearGradient(shooting.x, shooting.y, shooting.x + 140, shooting.y - 52);
+    tail.addColorStop(0, `rgba(34, 211, 238, ${Math.max(shooting.life, 0)})`);
+    tail.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.strokeStyle = tail;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(shooting.x, shooting.y);
+    ctx.lineTo(shooting.x + 140, shooting.y - 52);
+    ctx.stroke();
+    if (shooting.life <= 0) shooting = null;
+  }
+
+  function frame(t) {
+    const dt = Math.min((t - last) / 1000, 0.05);
+    last = t;
+    ctx.clearRect(0, 0, w, h);
+    drawStars(t, dt);
+    drawShootingStar(dt);
+    if (!reduceMotion) requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(t => { last = t; frame(t); });
+})();
+
+// Restore a search from the URL, so links can be shared
+const initial = Object.fromEntries(new URLSearchParams(location.search));
+if (LANGS[initial.lang]) lang = initial.lang;
+setType(initial.type === 'comments' ? 'comments' : 'posts');
+fillForm(initial);
+applyLanguage();
+if (initial.subreddit || initial.author) search();
+</script>
+</body>
+</html>
