@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reddit Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/background.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="nebula"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="scanlines"></div>
+<div class="wrap">
+  <div class="lang">
+    <button type="button" class="lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+      <span id="langCode">EN</span>
+    </button>
+    <ul class="lang-menu" id="langMenu"></ul>
+  </div>
+
+  <header>
+    <h1 data-i18n-html="heading"></h1>
+    <p data-i18n="subtitle"></p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button type="button" data-type="posts" class="active" data-i18n="tabPosts"></button>
+    <button type="button" data-type="comments" data-i18n="tabComments"></button>
+  </div>
+
+  <form class="panel" id="form" autocomplete="off">
+    <div class="row">
+      <div class="field"><span class="prefix">r/</span><input id="subreddit" data-i18n-placeholder="subreddit"></div>
+      <div class="field"><span class="prefix">u/</span><input id="author" data-i18n-placeholder="author"></div>
+    </div>
+    <div class="search-row">
+      <div class="field"><input id="keywords"></div>
+      <button class="primary" id="submit" data-i18n="search"></button>
+    </div>
+    <button type="button" class="more-toggle" id="moreToggle"></button>
+    <div class="more" id="more">
+      <div><label for="after" data-i18n="from"></label><input type="date" id="after"></div>
+      <div><label for="before" data-i18n="to"></label><input type="date" id="before"></div>
+      <div><label for="sort" data-i18n="order"></label>
+        <select id="sort"><option value="desc" data-i18n="newest"></option><option value="asc" data-i18n="oldest"></option></select>
+      </div>
+      <div id="inField"><label for="in" data-i18n="searchIn"></label>
+        <select id="in"><option value="title" data-i18n="titleOnly"></option><option value="query" data-i18n="titleAndText"></option></select>
+      </div>
+    </div>
+  </form>
+
+  <div id="notice"></div>
+  <div id="results"></div>
+
+  <footer data-i18n-html="footer"></footer>
+</div>
+</body>
+</html>

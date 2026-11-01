@@ -1,0 +1,22 @@
+/* Animated space background (the stars are drawn by js/background/starfield.js) */
+
+#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
+
+.nebula {
+  position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 45% at 15% 10%, rgba(244, 114, 182, .16), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 90% 85%, rgba(34, 211, 238, .13), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 70% 20%, rgba(167, 139, 250, .10), transparent 70%);
+}
+
+.scanlines {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(255,255,255,.018) 0 1px, transparent 1px 3px);
+}
+
+/* Frosted glass so the background shows through without hurting readability */
+.lang-btn, .lang-menu, .tabs, form.panel, .card, .load-more {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
