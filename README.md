@@ -2,7 +2,7 @@
 
 A minimal, fast way to search Reddit posts and comments, including old ones.
 
-Live at https://reddit-search.jheshua-jaramillo.workers.dev
+Live at https://nebula.nebula-search.workers.dev
 
 - Search posts and comments by subreddit, author, keywords and date range
 - Available in English, Spanish, Portuguese and German
