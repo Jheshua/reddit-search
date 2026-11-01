@@ -1,8 +1,8 @@
 export default {
   name: 'Deutsch',
-  pageTitle: 'Reddit-Suche',
-  heading: '<span>Reddit</span>-Suche',
-  subtitle: 'Finde Beiträge und Kommentare, auch ältere.',
+  pageTitle: 'Nebula · Suche für Reddit-Beiträge und -Kommentare',
+  heading: '<span>Nebula</span>',
+  subtitle: 'Durchsuche Reddit-Beiträge und -Kommentare, auch ältere.',
   tabPosts: 'Beiträge', tabComments: 'Kommentare',
   subreddit: 'Subreddit', author: 'Autor',
   keywordsPosts: 'Suchbegriffe (optional)', keywordsComments: 'Suchbegriffe im Kommentar (optional)',
@@ -19,5 +19,5 @@ export default {
   noResults: 'Keine Ergebnisse gefunden.', loadMore: 'Mehr laden',
   openOnReddit: 'Auf Reddit öffnen ↗', seeMore: 'Mehr anzeigen', seeLess: 'Weniger anzeigen',
   deletedUser: '[gelöscht]', deletedComment: '[gelöschter Kommentar]', inPost: 'in',
-  footer: 'Daten von {arctic}. Punktzahlen der letzten ~36 h sind evtl. nicht aktuell.',
+  footer: 'Daten von {arctic}. Nicht mit Reddit verbunden. Punktzahlen der letzten ~36 h sind evtl. nicht aktuell.',
 };

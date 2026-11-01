@@ -1,8 +1,8 @@
 export default {
   name: 'English',
-  pageTitle: 'Reddit Search',
-  heading: 'Search <span>Reddit</span>',
-  subtitle: 'Find posts and comments, even old ones.',
+  pageTitle: 'Nebula · Reddit post & comment search',
+  heading: '<span>Nebula</span>',
+  subtitle: 'Search Reddit posts and comments, even old ones.',
   tabPosts: 'Posts', tabComments: 'Comments',
   subreddit: 'subreddit', author: 'author',
   keywordsPosts: 'Keywords (optional)', keywordsComments: 'Keywords in the comment (optional)',
@@ -19,5 +19,5 @@ export default {
   noResults: 'No results found.', loadMore: 'Load more',
   openOnReddit: 'Open on Reddit ↗', seeMore: 'See more', seeLess: 'See less',
   deletedUser: '[deleted]', deletedComment: '[deleted comment]', inPost: 'in',
-  footer: 'Data from {arctic}. Scores from the last ~36 h may not be up to date.',
+  footer: 'Data from {arctic}. Not affiliated with Reddit. Scores from the last ~36 h may not be up to date.',
 };

@@ -1,6 +1,8 @@
-# Reddit Search
+# Nebula
 
 A minimal, fast way to search Reddit posts and comments, including old ones.
+
+Live at https://reddit-search.jheshua-jaramillo.workers.dev
 
 - Search posts and comments by subreddit, author, keywords and date range
 - Available in English, Spanish, Portuguese and German
@@ -12,7 +14,10 @@ A minimal, fast way to search Reddit posts and comments, including old ones.
 
 ```
 public/                     ← the website (this folder is what gets deployed)
-├── index.html              page structure
+├── index.html              page structure and link-preview tags
+├── favicon.svg             browser tab icon
+├── apple-touch-icon.png    home-screen icon
+├── og-image.png            image shown when the link is shared
 ├── css/
 │   ├── base.css            colors, layout, typography
 │   ├── components.css      language menu, tabs, search form, result cards
